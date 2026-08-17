@@ -303,7 +303,19 @@ class StatusSensor(BaseSensor):
 
     @property
     def native_value(self):
+        if not self.coordinator.connected:
+            return "Unavailable"
         return self.coordinator.status
+
+    @property
+    def extra_state_attributes(self):
+        return {
+            "connected": self.coordinator.connected,
+            "connection_started_at": self.coordinator.connection_started_at,
+            "last_message_at": self.coordinator.last_message_at,
+            "last_message_action": self.coordinator.last_message_action,
+            "last_heartbeat_at": self.coordinator.last_heartbeat_at,
+        }
 
 
 # ─────────────────────────────
