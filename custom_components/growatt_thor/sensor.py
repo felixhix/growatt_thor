@@ -207,9 +207,11 @@ class BaseExternalMeterSensor(CoordinatorEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
-        if not self.coordinator.external_limit_power_enable:
-            return {"note": "Only sensor data when Load balancing is enabled"}
-        return None
+        return {
+            "meter_used": self.coordinator.external_meter_used,
+            "wiring": self.coordinator.wiring_type,
+            "last_updated_at": self.coordinator.external_meter_last_updated_at,
+        }
 
 
 # ─────────────────────────────
@@ -725,7 +727,15 @@ class GridPowerSensor(BaseExternalMeterSensor):
 
     @property
     def native_value(self):
-        return self.coordinator.grid_power if self.coordinator.grid_power is not None else 0
+        return self.coordinator.grid_power
+
+    @property
+    def available(self):
+        return (
+            super().available
+            and self.coordinator.connected
+            and self.coordinator.grid_power is not None
+        )
 
 
 class GridVoltageSensor(BaseExternalMeterSensor):
@@ -745,8 +755,15 @@ class GridVoltageSensor(BaseExternalMeterSensor):
 
     @property
     def native_value(self):
-        value = self.coordinator.grid_voltages.get(self.phase)
-        return value if value is not None else 0
+        return self.coordinator.grid_voltages.get(self.phase)
+
+    @property
+    def available(self):
+        return (
+            super().available
+            and self.coordinator.connected
+            and self.native_value is not None
+        )
 
 
 class GridCurrentSensor(BaseExternalMeterSensor):
@@ -766,5 +783,12 @@ class GridCurrentSensor(BaseExternalMeterSensor):
 
     @property
     def native_value(self):
-        value = self.coordinator.grid_currents.get(self.phase)
-        return value if value is not None else 0
+        return self.coordinator.grid_currents.get(self.phase)
+
+    @property
+    def available(self):
+        return (
+            super().available
+            and self.coordinator.connected
+            and self.native_value is not None
+        )
