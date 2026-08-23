@@ -50,14 +50,14 @@ Home Assistant.
 
 | OCPP message / vendor message | Direction | Observed example or purpose | Current Home Assistant mapping | Firmware | Status |
 |---|---|---|---|---|---|
-| `BootNotification` | CP -> CS | `chargePointVendor=Growatt`, `chargePointModel=THOR_22AS`, serial and firmware | Payload is logged; connection creates the Charge Point ID sensor | 2.2.16 | observed, implemented |
+| `BootNotification` | CP -> CS | `chargePointVendor=Growatt`, `chargePointModel=THOR_22AS`, serial and firmware | Latest complete request in redacted HA diagnostics; connection creates the Charge Point ID sensor | 2.2.16 | observed, implemented |
 | `Heartbeat` | CP -> CS | Periodic clock synchronization; Central System requests a 60-second interval in `BootNotification.conf` | Returns current UTC time and refreshes connection liveness; any inbound OCPP message also counts as activity | 2.2.16 | observed, implemented |
-| `StatusNotification` | CP -> CS | `Preparing`, `Charging`, `Finishing`; `errorCode=NoError` and an empty `info` field | Status sensor; other diagnostic fields are not retained yet | 2.2.16 | observed, implemented |
-| `StartTransaction` | CP -> CS | Starts an OCPP transaction | Resets live session values and returns a CS-generated transaction ID | 2.2.16 | implemented |
+| `StatusNotification` | CP -> CS | `Preparing`, `Charging`, `Finishing`; `errorCode=NoError` and an empty `info` field | Status sensor plus latest complete request in HA diagnostics | 2.2.16 | observed, implemented |
+| `StartTransaction` | CP -> CS | Starts an OCPP transaction | Resets live session values, returns a CS-generated transaction ID, and starts the retained transaction diagnostics | 2.2.16 | implemented |
 | `MeterValues` | CP -> CS | Charging energy, current, voltage, power, and temperature | Live charging and per-phase sensors | 2.2.16 | observed, implemented |
-| `StopTransaction` | CP -> CS | Ends a transaction with meter stop and reason | Clears active transaction state | 2.2.16 | observed, implemented |
+| `StopTransaction` | CP -> CS | Ends a transaction with meter stop and reason | Clears active state and retains the complete start/stop transaction pair in HA diagnostics | 2.2.16 | observed, implemented |
 | `TriggerMessage` | CS -> CP | Captured requests for `BootNotification` and `StatusNotification` | Integration requests status during manual refresh | 2.2.16 | observed, implemented |
-| `GetConfiguration` | CS -> CP | Reads standard OCPP and Growatt `G_*` keys | Known operational values are mapped; informational values are currently logged | 2.2.16 | observed, implemented |
+| `GetConfiguration` | CS -> CP | Reads standard OCPP and Growatt `G_*` keys | Returned values are retained in structured diagnostics; selected values also have entities | 2.2.16 | observed, implemented |
 | `ChangeConfiguration` | CS -> CP | Writes one configuration value | Used by numbers, switches, time entities, and charger mode | 2.2.16 | observed, implemented |
 | `DataTransfer/get_external_meterval` | CS -> CP | Requests the external power meter snapshot | Grid power, voltage, and current sensors | 2.2.16 | observed, implemented |
 | `DataTransfer/currentrecord` | CP -> CS | Current or latest Growatt session record | Last-session sensors and CSV logging | 2.2.16 | observed, implemented |
@@ -86,6 +86,21 @@ The central system assigns the OCPP `transactionId` in
 `StartTransaction.conf`. The charger then reuses that ID in `MeterValues`,
 `StopTransaction`, and Growatt session records. It is not assigned by the
 charger.
+
+### Retained OCPP diagnostics
+
+The coordinator keeps the latest complete `BootNotification` and
+`StatusNotification` requests, the active transaction, and the most recently
+completed start/stop transaction pair. Optional and additional fields routed by
+the OCPP library are kept as JSON-safe values, so firmware-specific diagnostic
+fields are not discarded. Retention is intentionally bounded and does not form
+a message history.
+
+Downloaded Home Assistant diagnostics redact authorization tags, SIM
+identifiers, meter serial numbers, and charge-point serial numbers. Firmware,
+model, connector, status and vendor error details, timestamps, meter start/stop,
+stop reason, transaction ID, and transaction data remain available for
+troubleshooting.
 
 ## MeterValues
 
@@ -229,20 +244,20 @@ writable controls require separate before/after captures.
 | `G_MaxTemperature` | `80` | Maximum temperature threshold in Celsius | Preserved in diagnostics | 2.2.16 | observed, inferred, implemented |
 | `G_MeterValueInterval` | `5` | Growatt meter-value interval in seconds | Preserved in diagnostics | 2.2.16 | observed, inferred, implemented |
 | `G_NetworkMode` | `DHCP` | Charger network mode | Preserved in diagnostics | 2.2.16 | observed, implemented |
-| `G_OffPeakCurr` | empty | Off-peak current setting | Preserved in diagnostics | 2.2.16 | observed, inferred, implemented |
-| `G_OffPeakEnable` | `1&Disable` | Vendor-encoded off-peak enable setting | Preserved in diagnostics | 2.2.16 | observed, inferred, implemented |
-| `G_OffPeakTime` | `00:00-05:00=0&1` | Vendor-encoded off-peak time window | Preserved in diagnostics | 2.2.16 | observed, inferred, implemented |
-| `G_PeakValleyEnable` | `0` | Peak/valley tariff enable setting | Preserved in diagnostics | 2.2.16 | observed, inferred, implemented |
+| `G_OffPeakCurr` | empty | Off-peak current setting in A | Read-only Off-Peak Current sensor when a non-empty value is reported | 2.2.16 | observed, inferred, implemented |
+| `G_OffPeakEnable` | `1&Disable` | Vendor-encoded off-peak enable setting | Read-only Off-Peak Enable Setting sensor; compound value stays unchanged | 2.2.16 | observed, inferred, implemented |
+| `G_OffPeakTime` | `00:00-05:00=0&1` | Vendor-encoded off-peak time window | Read-only Off-Peak Schedule sensor; compound value stays unchanged | 2.2.16 | observed, inferred, implemented |
+| `G_PeakValleyEnable` | `0` | Peak/valley tariff enable setting | Read-only Grid Off-Peak Charging sensor | 2.2.16 | observed, inferred, implemented |
 | `G_PeriodTime` | `1&time1=00:00-05:00` | Vendor-encoded period definition | Not requested | 2.2.16 | observed, inferred |
 | `G_PowerMeterAddr` | `2` | External Modbus meter address | Read-only Power Meter Address sensor | 2.2.16 | observed, implemented |
 | `G_PowerMeterType` | `Eastron SDM630` | External meter model/type | Read-only Power Meter Type sensor | 2.2.16 | observed, implemented |
 | `G_RCDProtection` | `6` | RCD protection mode; enum not confirmed | Preserved in diagnostics | 2.2.16 | observed, inferred, implemented |
 | `G_RandDelayChargeTime` | `0` | Randomized charging delay | Preserved in diagnostics | 2.2.16 | observed, inferred, implemented |
 | `G_ServerURL` | `ws://<ha-host>:9000` | OCPP central-system endpoint | Server URL diagnostic sensor | 2.2.16 | observed, implemented |
-| `G_SolarBoost` | `1&Disable` | Vendor-encoded solar boost setting | Preserved in diagnostics | 2.2.16 | observed, inferred, implemented |
-| `G_SolarLimitPower` | `1.98` | Solar power threshold/limit; exact behavior needs confirmation | Preserved in diagnostics | 2.2.16 | observed, inferred, implemented |
-| `G_SolarMode` | `1&1`, `1&2` | Vendor-encoded solar mode | Preserved in diagnostics | 2.2.16 | observed, inferred, implemented |
-| `G_SolarThresholdCurr` | `0` | Solar current threshold | Preserved in diagnostics | 2.2.16 | observed, inferred, implemented |
+| `G_SolarBoost` | `1&Disable` | Vendor-encoded PV Linkage boost setting | Read-only PV Linkage Boost Configuration sensor; compound value stays unchanged | 2.2.16 | observed, inferred, implemented |
+| `G_SolarLimitPower` | `1.98` | PV Linkage power threshold or grid-import allowance in kW; exact behavior depends on charger phase configuration | Read-only PV Linkage Grid Import Allowance sensor | 2.2.16 | observed, inferred, implemented |
+| `G_SolarMode` | `1&1`, `1&2` | Vendor-encoded solar mode; charger web values are `0=Disable`, `1=PVLink`, `2=PVLink+` | Read-only Solar Mode sensor | 2.2.16 | observed, inferred, implemented |
+| `G_SolarThresholdCurr` | `0` | Solar current threshold in A | Read-only Solar Threshold Current sensor | 2.2.16 | observed, inferred, implemented |
 | `G_TimeZone` | `UTC+2` | Charger time zone | Preserved in diagnostics | 2.2.16 | observed, implemented |
 | `G_WebSocketPingInterval` | `30` | Growatt WebSocket ping interval in seconds | Preserved in diagnostics | 2.2.16 | observed, implemented |
 | `G_WifiPassword` | `<redacted>` | Wi-Fi password | Intentionally not requested; sensitive | 2.2.16 | observed |
@@ -275,10 +290,10 @@ rejected as unknown, while `G_PeriodTime` returned a value.
 
 ## Current implementation boundary
 
-The integration currently exposes only a validated subset of configuration as
-Home Assistant controls. Other requested values are logged but not retained in
-a generic configuration registry. Unknown meter measurands and unrecognized
-DataTransfer fields are also not retained.
+The integration retains every returned configuration value in a generic
+registry and exposes only a validated subset as Home Assistant controls or
+read-only sensors. Unknown meter measurands and unrecognized DataTransfer fields
+are not retained yet.
 
 This is intentional for controls: a key name is not enough evidence to make a
 setting writable. Future controls should be added one use case at a time after
