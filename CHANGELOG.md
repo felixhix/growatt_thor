@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **OCPP message diagnostics**: Retain the complete latest `BootNotification` and `StatusNotification` requests plus active and last-completed transaction metadata. Home Assistant diagnostics keep firmware, model, error fields, meter readings, timestamps, stop reasons, and vendor extensions while redacting personal device and authorization identifiers.
 - **Mode-specific configuration sensors**: Expose reported PV Linkage, boost, and off-peak settings as read-only entities. Confirmed compound values are normalized into translated states while their original values remain available as raw attributes.
 - **Warm-up and delayed-charging diagnostics**: Expose reported `G_FullContinueChargeEnable` and `G_RandDelayChargeTime` values as read-only diagnostic sensors. No Random Delay control is created because the tested ShinePhone app writes the same value for both switch directions.
+- **Localized entity explanations**: Add concise English, German, and Dutch information attributes to the read-only mode, PV, off-peak, external-meter, warm-up, and delayed-charging entities. Home Assistant shows the explanations in each entity's detail view.
 
 ### Changed
 - **External meter device naming**: Rename the logical `Growatt THOR Load balancing` device to `Growatt THOR External Meter` because the measurements are shared by load balancing and PV Linkage. Existing default device metadata is migrated while user-assigned names, device identifiers, and entity IDs remain unchanged.
