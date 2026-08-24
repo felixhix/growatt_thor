@@ -14,17 +14,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Redacted configuration diagnostics**: Include the retained configuration snapshot, unknown keys, and requested key groups in Home Assistant diagnostics while redacting sensitive and unclassified values.
 - **Read-only configuration entities**: Show the charger working and authorization modes plus external meter type, address, and sampling method. Enum states are translated in English, German, and Dutch.
 - **OCPP message diagnostics**: Retain the complete latest `BootNotification` and `StatusNotification` requests plus active and last-completed transaction metadata. Home Assistant diagnostics keep firmware, model, error fields, meter readings, timestamps, stop reasons, and vendor extensions while redacting personal device and authorization identifiers.
-- **Mode-specific configuration sensors**: Expose reported PV Linkage, boost, and off-peak settings as read-only entities. Confirmed modes and flags are translated; vendor-encoded compound values remain lossless raw states.
+- **Mode-specific configuration sensors**: Expose reported PV Linkage, boost, and off-peak settings as read-only entities. Confirmed compound values are normalized into translated states while their original values remain available as raw attributes.
+- **Warm-up and delayed-charging diagnostics**: Expose reported `G_FullContinueChargeEnable` and `G_RandDelayChargeTime` values as read-only diagnostic sensors. No Random Delay control is created because the tested ShinePhone app writes the same value for both switch directions.
 
 ### Changed
 - **External meter device naming**: Rename the logical `Growatt THOR Load balancing` device to `Growatt THOR External Meter` because the measurements are shared by load balancing and PV Linkage. Existing default device metadata is migrated while user-assigned names, device identifiers, and entity IDs remain unchanged.
 - **Localized sensor names**: Replace hard-coded English names for the existing charger and external-meter sensors with Home Assistant translation keys. Sensor names and OCPP status values are available in English, German, and Dutch without changing unique IDs or existing entity IDs.
+- **Currency-aware cost entities**: Use the Home Assistant system currency for electricity-price and last-session-cost units because the charger reports numeric prices without a currency. EUR remains the fallback when Home Assistant has no configured currency.
 
 ### Fixed
 - **External sampling method**: Use the OCPP value mapping `0=CT 2000:1`, `1=PowerMeter`, and `2=CT 3000:1`. The charger web page uses a separate, shifted dropdown because it includes an additional `NULL` option.
 - **External meter polling**: Request `get_external_meterval` in every charger working mode so PV Linkage receives the same grid measurements as load balancing.
 - **External meter availability**: Keep grid power, voltage, and current unavailable until the charger returns the corresponding field instead of displaying synthetic zero values.
 - **Temperature without samples**: Report the temperature sensor as unavailable until the charger sends an actual OCPP `MeterValues` temperature sample instead of displaying an artificial `0 °C`.
+- **Compound mode values**: Parse `G_SolarMode=1&0`, PV Linkage boost variants, off-peak enable values, boost-suffixed working modes, and chained off-peak time windows into stable Home Assistant states without discarding their raw Growatt representation.
 - **Inactive OCPP connections**: Track inbound OCPP activity and disconnect the local WebSocket after 180 seconds without a Heartbeat or other OCPP message. Connection and heartbeat timestamps are exposed on the status sensor and in diagnostics without replacing the last charger-reported OCPP status.
 
 ## [1.5.4] - 2026-06-12

@@ -369,13 +369,23 @@ After successful connection, the integration creates the entities below. The lis
 | Server URL | `sensor.growatt_thor_ev_charger_server_url` | Configured OCPP endpoint |
 | Working mode | `sensor.growatt_thor_ev_charger_working_mode` | Fast, PV Linkage, or Off-Peak operation |
 | Authorization mode | `sensor.growatt_thor_ev_charger_authorization_mode` | Home Assistant/RFID, RFID only, or Plug & Charge authorization |
+| Solar mode | `sensor.growatt_thor_ev_charger_solar_mode` | Disabled, PV Linkage, or PV Linkage+ |
+| PV Linkage grid import allowance | `sensor.growatt_thor_ev_charger_pv_linkage_grid_import_allowance` | Reported grid-import allowance in kW |
+| PV Linkage boost configuration | `sensor.growatt_thor_ev_charger_pv_linkage_boost_configuration` | Disabled, Manual, or Smart boost mode |
+| Solar threshold current | `sensor.growatt_thor_ev_charger_solar_threshold_current` | Reported PV threshold current in A |
+| Grid off-peak charging | `sensor.growatt_thor_ev_charger_grid_off_peak_charging` | Grid off-peak charging flag |
+| Off-peak enable setting | `sensor.growatt_thor_ev_charger_off_peak_enable_setting` | Normalized off-peak mode state |
+| Off-peak schedule | `sensor.growatt_thor_ev_charger_off_peak_schedule` | Reported off-peak time windows |
+| Off-peak current | `sensor.growatt_thor_ev_charger_off_peak_current` | Reported off-peak charging current in A |
+| Warm-up after full charge | `sensor.growatt_thor_ev_charger_warm_up_after_full_charge` | Whether compatible vehicles may continue drawing power after reaching full charge |
+| Delayed charging time | `sensor.growatt_thor_ev_charger_delayed_charging_time` | Reported charger-side delay duration in seconds |
 | Power meter type | `sensor.growatt_thor_external_meter_power_meter_type` | Configured external meter model |
 | Power meter address | `sensor.growatt_thor_external_meter_power_meter_address` | Configured external Modbus address |
 | External sampling method | `sensor.growatt_thor_external_meter_external_sampling_method` | External meter or current-transformer wiring method |
 
-| Electricity Price | `sensor.growatt_thor_ev_charger_electricity_price` | Configured electricity price (EUR/kWh) |
+| Electricity Price | `sensor.growatt_thor_ev_charger_electricity_price` | Configured electricity price using the Home Assistant system currency per kWh |
 | Last Session Energy | `sensor.growatt_thor_ev_charger_last_session_energy` | Energy from the most recently completed session |
-| Last Session Cost | `sensor.growatt_thor_ev_charger_last_session_cost` | Cost from the most recently completed session |
+| Last Session Cost | `sensor.growatt_thor_ev_charger_last_session_cost` | Cost from the most recently completed session using the Home Assistant system currency |
 | Last Session Duration | `sensor.growatt_thor_ev_charger_last_session_duration` | Duration of the most recently completed session |
 | Last Session Start | `sensor.growatt_thor_ev_charger_last_session_start` | Charging start timestamp |
 | Last Session End | `sensor.growatt_thor_ev_charger_last_session_end` | Charging end timestamp |
@@ -389,13 +399,22 @@ External-meter measurements are polled in every charger working mode because
 the same meter is used by load balancing and PV Linkage. A measurement remains
 unavailable until the charger returns its field in `get_external_meterval`.
 
+Warm-up support depends on the connected vehicle. The setting only allows a
+compatible vehicle to continue drawing power after reaching full charge; it
+does not directly control cabin or battery preconditioning.
+
+The ShinePhone delayed-charging screen is inconsistent on the tested firmware:
+both directions of its Random Delay switch wrote
+`G_RandDelayChargeTime=0`. The integration therefore exposes only the reported
+numeric delay and does not provide an unverified Random Delay control.
+
 #### Controls
 
 | Entity name | Type | Default entity ID | Purpose |
 |---|---|---|---|
 | Max Current | Number | `number.growatt_thor_ev_charger_max_current` | Maximum charging current (6-32 A) |
 | Loadbalancing limit | Number | `number.growatt_thor_external_meter_loadbalancing_limit` | Grid import limit (kW) |
-| Electricity Price | Number | `number.growatt_thor_ev_charger_electricity_price` | Electricity tariff (EUR/kWh) |
+| Electricity Price | Number | `number.growatt_thor_ev_charger_electricity_price` | Electricity tariff using the Home Assistant system currency per kWh |
 | Loadbalancing | Switch | `switch.growatt_thor_external_meter_loadbalancing` | Enable or disable dynamic load balancing |
 | LCD Display | Switch | `switch.growatt_thor_ev_charger_lcd_display` | Enable or disable the charger display |
 | Start charging | Button | `button.growatt_thor_ev_charger_start_charging` | Manually request a charging session |
